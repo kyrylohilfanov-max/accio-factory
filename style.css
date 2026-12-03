@@ -175,9 +175,12 @@ img,svg{max-width:100%}
 .groups{margin-top:44px;display:flex;flex-direction:column;gap:40px}
 .group__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .group__title{display:flex;align-items:center;gap:14px}
-.group__num{width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;font-family:Unbounded,sans-serif;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+/* заголовок цеха — кнопка-переключатель аккордеона; на десктопе выглядит как обычный заголовок */
+.group__toggle{margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:default}
+.group__num{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;font-family:Unbounded,sans-serif;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
 .group__title h3{font-size:20px}
 .group__title p{margin-top:2px;color:var(--muted);font-size:15px}
+.group__chev{display:none}
 .group__ctl{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
 .group__ctl button{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
@@ -289,7 +292,7 @@ tbody .td--us{background:#F3F2FF;color:var(--ink);font-weight:600}
 .tariff--hit{background:var(--dark);background-image:radial-gradient(500px 300px at 10% 0%,rgba(91,76,245,.6),transparent 60%),radial-gradient(400px 300px at 100% 100%,rgba(25,198,230,.35),transparent 60%);color:#fff;border-color:var(--dark);box-shadow:0 40px 70px -30px rgba(11,12,30,.8)}
 .tariff__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tariff__head h3{font-size:22px}
-.tariff__badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--o);color:#fff;letter-spacing:.04em}
+.tariff__badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--o);color:#2B1004;letter-spacing:.04em}
 .tariff__price{margin-top:14px;font-family:Unbounded,sans-serif;font-size:24px;font-weight:700}
 .tariff__for{margin-top:6px;font-size:14px;color:var(--muted)}
 .tariff--hit .tariff__for{color:rgba(255,255,255,.65)}
@@ -485,3 +488,24 @@ body.has-cart{padding-bottom:84px}
 /* Видимый фокус с клавиатуры */
 :focus-visible{outline:3px solid var(--v);outline-offset:2px}
 .hero :focus-visible,#top :focus-visible,.cartbar :focus-visible{outline-color:#8FC7FF}
+
+/* ===== Конструктор на телефоне: аккордеон по цехам =====
+   Цеха свёрнуты, в строке остаётся заголовок, счётчик «Выбрано N из M» и шеврон.
+   Тело цеха (.mods) остаётся в разметке — скрываем только визуально. */
+@media (max-width:720px){
+  .groups{margin-top:24px;gap:12px}
+  .group{border:1.5px solid var(--line);border-radius:16px;background:#fff;padding:12px 14px}
+  .group.is-collapsed{padding:10px 14px}
+  .group__head{margin-bottom:14px;gap:10px}
+  .group.is-collapsed .group__head{margin-bottom:0}
+  .group.is-collapsed .mods{display:none}
+  .group__toggle{width:100%;cursor:pointer;min-height:44px}
+  .group__title h3{font-size:18px}
+  .group__title p{font-size:14px}
+  .group__chev{display:block;flex:0 0 20px;margin-left:auto;color:var(--v);transition:transform .2s ease}
+  .group__toggle[aria-expanded="true"] .group__chev{transform:rotate(180deg)}
+  .group__ctl{width:100%;justify-content:space-between}
+}
+@media (max-width:720px) and (prefers-reduced-motion:reduce){
+  .group__chev{transition:none}
+}

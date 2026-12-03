@@ -117,7 +117,12 @@
       features: ['Всё из «Роста»', '10–20 креаторов, инфлюенсеры, премиум-продакшн', 'Telegram-бот воронка и AI-менеджер', 'Парсинг и инвайтинг в Telegram', 'Ведение Telegram-канала и группы', 'Персональный продюсер, связь 24/7'] }
   ];
 
-  var state = { picked: {}, tier: {}, openInfo: null, tariff: null, creators: 5, platforms: 4, uniq: 1, calcApplied: false };
+  /* openGroups — какие цеха раскрыты (аккордеон на телефоне). По умолчанию только первый. */
+  var state = { picked: {}, tier: {}, openInfo: null, openGroups: {}, tariff: null, creators: 5, platforms: 4, uniq: 1, calcApplied: false };
+  state.openGroups[GROUPS[0].num] = true;
+
+  /* Аккордеон работает только на узких экранах (≤720px), как и CSS-правило .group.is-collapsed .mods */
+  function isNarrow() { return !!(window.matchMedia && window.matchMedia('(max-width:720px)').matches); }
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -142,15 +147,23 @@
       '<p>Исполнителей оценивают по баллам, поэтому мы предлагаем проверенных' + (CONFIG.ratingUrl ? ' · <a href="' + esc(CONFIG.ratingUrl) + '" target="_blank" rel="noopener">как устроены оценки</a>' : '') + '. Заказ берём в работу в ближайшее время.</p></div>';
   }
 
+  var CHEV = '<svg class="group__chev" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 8l4.5 4.5L14.5 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function renderBuilder() {
     var root = $('#builder-groups');
+    var narrow = isNarrow();
     root.innerHTML = GROUPS.map(function (g) {
       var count = g.items.filter(function (it) { return state.picked[it.id]; }).length;
       var allOn = count === g.items.length;
-      return '<div class="group" data-group="' + g.num + '">' +
-        '<div class="group__head"><div class="group__title"><span class="group__num">' + g.num + '</span><div><h3>' + esc(g.title) + '</h3><p>' + esc(g.sub) + '</p></div></div>' +
+      /* на узком экране свёрнуты все цеха, кроме отмеченных в state.openGroups */
+      var collapsed = narrow && !state.openGroups[g.num];
+      var bodyId = 'group-body-' + g.num;
+      return '<div class="group' + (collapsed ? ' is-collapsed' : '') + '" data-group="' + g.num + '">' +
+        '<div class="group__head"><button type="button" class="group__title group__toggle" data-group-toggle="' + g.num + '"' +
+        ' aria-expanded="' + (!collapsed) + '" aria-controls="' + bodyId + '"' + (narrow ? '' : ' tabindex="-1"') + '>' +
+        '<span class="group__num">' + g.num + '</span><div><h3>' + esc(g.title) + '</h3><p>' + esc(g.sub) + '</p></div>' + CHEV + '</button>' +
         '<div class="group__ctl"><span>Выбрано ' + count + ' из ' + g.items.length + '</span><button type="button" data-toggle-group="' + g.num + '">' + (allOn ? 'Снять все' : 'Выбрать весь цех') + '</button></div></div>' +
-        '<div class="mods">' + g.items.map(function (it) {
+        '<div class="mods" id="' + bodyId + '">' + g.items.map(function (it) {
           var on = !!state.picked[it.id];
           var btn = '<button type="button" class="mod" data-mod="' + it.id + '" aria-pressed="' + on + '"><span class="mod__box">' + CHECK + '</span><span class="mod__body"><span class="mod__title">' + esc(it.title) + (it.soon ? '<span class="mod__soon">скоро</span>' : '') + '</span><span class="mod__desc">' + esc(it.desc) + '</span></span></button>';
           if (!TIER_INFO[it.id]) return '<div class="modwrap">' + btn + '</div>';
@@ -280,8 +293,16 @@
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
     if (state.openInfo && !e.target.closest('.info') && !e.target.closest('[data-info]')) { state.openInfo = null; renderBuilder(); }
-    var t = e.target.closest('[data-tier],[data-info],[data-mod],[data-toggle-group],[data-set],[data-tariff],[data-action],[data-popular],[data-remove]');
+    var t = e.target.closest('[data-tier],[data-info],[data-mod],[data-group-toggle],[data-toggle-group],[data-set],[data-tariff],[data-action],[data-popular],[data-remove]');
     if (!t) return;
+    /* раскрыть / свернуть цех (аккордеон) */
+    if (t.dataset.groupToggle) {
+      var gn = t.dataset.groupToggle;
+      state.openGroups[gn] = !state.openGroups[gn];
+      state.openInfo = null;
+      renderBuilder();
+      return;
+    }
     if (t.dataset.tier) {
       var tp = t.dataset.tier.split(':');
       state.picked[tp[0]] = true;
@@ -307,6 +328,8 @@
       var g = GROUPS.filter(function (x) { return x.num === t.dataset.toggleGroup; })[0];
       var allOn = g.items.every(function (it) { return state.picked[it.id]; });
       g.items.forEach(function (it) { state.picked[it.id] = !allOn; });
+      state.openGroups[g.num] = true; // показываем, что именно выбралось
+
       renderPopular(); renderBuilder(); renderCart(); return;
     }
     if (t.dataset.set) { state[t.dataset.set] = Number(t.dataset.val); renderCalc(); renderCart(); return; }
@@ -322,6 +345,14 @@
       else show(false);
     }
   });
+  /* Перерисовываем цеха при переходе через 720px: на десктопе аккордеона нет */
+  if (window.matchMedia) {
+    var mqNarrow = window.matchMedia('(max-width:720px)');
+    var onMq = function () { renderBuilder(); };
+    if (mqNarrow.addEventListener) mqNarrow.addEventListener('change', onMq);
+    else if (mqNarrow.addListener) mqNarrow.addListener(onMq);
+  }
+
   $('#lead-form').addEventListener('change', updateTgLink);
   $('#lead-form').addEventListener('input', updateTgLink);
   $('#lead-form').addEventListener('submit', function (e) { e.preventDefault(); });
