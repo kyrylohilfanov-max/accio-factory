@@ -30,8 +30,8 @@
   /* Услуги, которые чаще всего берут отдельно — показываются сразу после первого экрана */
   var POPULAR = [
     { id: 'threads', title: 'Автоматизация Threads', desc: 'Посты, цепочки, комментарии и лайки от лица бренда на автомате. Отдельный бесплатный канал охвата.', tag: 'Хит', extra: ['engage'] },
-    { id: 'funnelbot', title: 'Бот-воронка в Telegram', desc: 'Бот прогревает, отвечает на вопросы и доводит до заявки или оплаты. Работает 24/7 без менеджера.', tag: 'Хит', extra: [] },
-    { id: 'tggroup', title: 'Ведение Telegram-группы', desc: 'Модерация, приветствия, автоответы, рубрики и активность — группа живёт сама.', tag: 'Хит', extra: ['tgchannel'] }
+    { id: 'funnelbot', title: 'Бот-воронка в Telegram', desc: 'Бот прогревает, отвечает на вопросы и доводит до заявки или оплаты. Работает 24/7 без менеджера.', extra: [] },
+    { id: 'tggroup', title: 'Ведение Telegram-группы', desc: 'Модерация, приветствия, автоответы, рубрики и активность — группа живёт сама.', extra: ['tgchannel'] }
   ];
 
   var PIPELINE = [
@@ -211,7 +211,7 @@
   function renderPopular() {
     $('#popular-grid').innerHTML = POPULAR.map(function (p) {
       var on = !!state.picked[p.id];
-      return '<div class="card pop' + (on ? ' pop--on' : '') + '"><div class="pop__head"><span class="pop__tag">' + esc(p.tag) + '</span>' + (on ? '<span class="pop__in">В корзине ✓</span>' : '') + '</div>' +
+      return '<div class="card pop' + (on ? ' pop--on' : '') + '"><div class="pop__head">' + (p.tag ? '<span class="pop__tag">' + esc(p.tag) + '</span>' : '') + (on ? '<span class="pop__in">В корзине ✓</span>' : '') + '</div>' +
         '<h3>' + esc(p.title) + '</h3><p>' + esc(p.desc) + '</p>' +
         '<button type="button" class="btn ' + (on ? 'btn--outline' : 'btn--grad') + '" data-popular="' + p.id + '">' + (on ? 'Убрать из корзины' : 'В корзину') + '</button></div>';
     }).join('');
@@ -253,6 +253,7 @@
     var n = cartCount();
     var bar = $('#cartbar');
     bar.hidden = n === 0;
+    document.body.classList.toggle('has-cart', n !== 0); // отступ снизу, чтобы корзина не перекрывала подвал
     $('#cartbar-text').textContent = 'В корзине: ' + ids.length + ' ' + plural(ids.length, 'модуль', 'модуля', 'модулей') + (state.tariff ? ' + тариф «' + tariffName() + '»' : '');
     updateTgLink();
   }
